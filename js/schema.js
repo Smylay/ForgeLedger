@@ -5,10 +5,10 @@
 
 const KEY = "forgeledger_v2_data";
 // Bump when stored data changes shape, and add a step to migrate().
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 // The app's version, shown in Settings and the sidebar, and written into
 // backups (as `appVersion`).
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.1.0";
 const BACKUP_KEY = "forgeledger_v2_last_backup";
 // "off" when the user has turned single-key shortcuts off (kept outside
 // the data, like the last backup time).
@@ -337,6 +337,7 @@ const defs = {
     filter: "system",
     under: (p) => projectRewardsHtml(p), // rewards, under the name
     page: true, // each name links to its own page (project.js)
+    photos: true, // group photos: a thumbnail and a Photos button on each row
     defaultSort: { key: "deadline", dir: 1 }, // soonest target date first
   },
   queue: {
@@ -344,7 +345,8 @@ const defs = {
     noun: "queue item",
     sub: "Every model on a board, by phase; units in priority order",
     view: "queueView",
-    formSave: (o, prev) => saveQueueEntry(o, prev), // its cards (queue.js)
+    formSave: (o, prev, fd) => saveQueueEntry(o, prev, fd), // its cards (queue.js)
+    formOutro: (q) => modelsFormHtml(q), // its models' names and order
     quickNew: () => quickQueueRecord(), // quick add: one card at To do
     // Editing shows its cards' count as its model count.
     formStart: (q) => (q.id ? { ...q, models: String(cardsOf(q).length) } : q),

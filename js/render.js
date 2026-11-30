@@ -414,10 +414,24 @@ function rowHtml(d, x) {
     .map((k) => column(d, k))
     .map(
       (c) =>
-        `<td>${c.key === "name" && d.swatch ? swatchHtml(x[d.swatch]) : ""}${c.key === "name" && d.photos && photoIds(x).length ? `<span class="withthumb">${coverHtml(x)}<span>${cellHtml(c, x)}</span></span>` : c.key === "name" && d.page ? `<a class="plink" href="${esc(projectHref(x.id))}">${cellHtml(c, x)}</a>` : cellHtml(c, x)}${c.key === "name" && d.under ? d.under(x) : ""}</td>`,
+        `<td>${c.key === "name" ? nameCellHtml(d, c, x) : cellHtml(c, x)}</td>`,
     )
     .join("");
-  return `<tr data-row="${esc(x.id)}">${cells}<td class="rowacts">${section === "wishlist" ? `<button data-bought="${esc(x.id)}" aria-label="Bought: ${esc(x.name)}">Bought</button>` : ""}<button data-edit="${esc(x.id)}">Edit</button><button class="del" data-del="${esc(x.id)}">Delete</button>${section === "miniatures" ? addButtonsHtml(x) : ""}${d.photos ? photosButtonHtml(x) : ""}</td></tr>`;
+  return `<tr data-row="${esc(x.id)}">${cells}<td class="rowacts">${section === "wishlist" ? `<button data-bought="${esc(x.id)}" aria-label="Bought: ${esc(x.name)}">Bought</button>` : ""}<button data-edit="${esc(x.id)}">Edit</button><button class="del" data-del="${esc(x.id)}">Delete</button>${section === "miniatures" ? addButtonsHtml(x) : ""}${d.photos ? photosButtonHtml(x, section) : ""}</td></tr>`;
+}
+// A record's name in its table: its colour dot (paints), a link to its
+// page (projects), its cover photo, and anything shown under it (rewards).
+function nameCellHtml(d, c, x) {
+  let name = cellHtml(c, x);
+  if (d.page)
+    name = `<a class="plink" href="${esc(projectHref(x.id))}">${name}</a>`;
+  if (d.photos && photoIds(x).length)
+    name = `<span class="withthumb">${coverHtml(x)}<span>${name}</span></span>`;
+  return (
+    (d.swatch ? swatchHtml(x[d.swatch]) : "") +
+    name +
+    (d.under ? d.under(x) : "")
+  );
 }
 // Redraw one table row after a one-tap change, so the row keeps its place
 // (even in a sorted table), then put focus back on the first of `focus`

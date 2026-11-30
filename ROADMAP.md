@@ -56,14 +56,18 @@ ForgeLedger keeps the base solid before adding features. Each phase ships as its
 - **Photos of each model (phase 28):** a photo on any model's card, kept with its miniature's photos. _(Asked for in chat.)_
 - **Project pages and model names (phase 29):** a page for each project with its progress, miniatures, board status, photos, wishlist items and rewards; a Project field on wishlist items; and names for the models on the board. _(Asked for in chat.)_
 - **Version 2.0.0:** phases 27 to 29.
+- **Group photos and model order (phase 30):** group photos for each project, and reordering a unit's models by dragging or in its form. _(From the bug list.)_
+- **Version 2.1.0:** phase 30.
 
 ## Releases
 
-Phases merge into `dev`; versions are released to `main`. Version 2.0.0 brought phases 27 to 29, 1.2.0 phase 26, and 1.1.0 phases 19 to 25. See [CHANGELOG.md](CHANGELOG.md).
+Phases merge into `dev`; versions are released to `main`. Version 2.1.0 brought phase 30, 2.0.0 phases 27 to 29, 1.2.0 phase 26, and 1.1.0 phases 19 to 25. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Later
 
-Nothing yet. Ideas from the bug list land here or in a phase.
+Ideas from the bug list land here or in a phase.
+
+- **`main` holding only the app, like a release download.** _(From the bug list.)_ Waiting on a decision: merging `dev` into a `main` that has deleted the developer files conflicts on every release, so the way to do it is a workflow that publishes the app's files to `main` from each release tag. Downloads and releases already hold only the app.
 
 ## Considered, not planned
 

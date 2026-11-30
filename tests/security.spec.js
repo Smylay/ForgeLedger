@@ -525,6 +525,7 @@ test("a project's page, and model names on the board, can't run script", async (
           deadline: attack("deadline"),
           budget: attack("budget"),
           notes: attack("notes"),
+          photos: [attack("groupPhoto")],
         },
       ],
       miniatures: [
@@ -565,7 +566,14 @@ test("a project's page, and model names on the board, can't run script", async (
   await nav(page, "projects");
   await page.locator("#content a.plink").click();
   await expect(page.locator("#projectContent .pmini")).toHaveCount(2);
-  await expect(page.locator("#projectContent .gallery button")).toHaveCount(2);
+  await expect(page.locator("#projectContent .gallery button")).toHaveCount(3);
+  // The group photos' viewer.
+  await page.locator('#projectContent [data-psec="projects"]').first().click();
+  await expect(page.locator("#photosDialog")).toBeVisible();
+  await page.click("#closePhotos");
+  // The projects table, with the group photo as its cover.
+  await nav(page, "projects");
+  await expect(page.locator("#content tbody tr")).toHaveCount(1);
   await nav(page, "queue");
   await page.locator("#queueContent button.unitname").click();
   await page.locator("#queueContent button.mname").first().click();

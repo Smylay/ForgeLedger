@@ -326,18 +326,110 @@ function toggleUnit(qid, from) {
   refocus(`[data-unit="${CSS.escape(qid)}"][data-from="${CSS.escape(from)}"]`);
 }
 
-// Saving the queue item form (`formSave`): its model count adds cards at
-// To do, or takes cards off, the least advanced first. Blank keeps the
-// cards; a new item starts with one card.
-function saveQueueEntry(o, prev) {
+// Put model `cid` just before (or `after`) model `targetId` in its unit,
+// with Undo. The unit's order numbers its models and orders them in each
+// column; a model's name, photo and phase go with it.
+function placeCard(qid, cid, targetId, after) {
+  let q = db.queue.find((x) => x.id === qid),
+    cards = cardsOf(q),
+    c = cards.find((x) => x.id === cid),
+    t = cards.find((x) => x.id === targetId);
+  if (!c || !t || c === t) return false;
+  let list = q.cards.filter((x) => x !== c);
+  list.splice(list.indexOf(t) + (after ? 1 : 0), 0, c);
+  if (list.every((x, i) => x === q.cards[i])) return false; // same place
+  let was = modelName(q, c),
+    saved = commitWithUndo(
+      () => (q.cards = list),
+      () =>
+        `Moved ${was} to place ${cardsOf(q).indexOf(c) + 1} of ${cards.length}`,
+    );
+  refocus(`[data-mname="${CSS.escape(cid)}"]`);
+  return saved;
+}
+
+// The queue item form's Models list: each model's name and phase, with ↑ ↓
+// to change the unit's order. Saved with the form (saveQueueEntry). It's
+// the way to reorder without dragging, and to name many models at once.
+function modelsFormHtml(q) {
+  let cards = q?.id ? cardsOf(q) : [],
+    phases = boardPhases();
+  if (!cards.length) return "";
+  // Numbered and labelled as numberModelRows() does after a move.
+  return `<fieldset class="full modelsform"><legend>Models, in order</legend><ol id="modelRows">${cards
+    .map(
+      (c, i) =>
+        `<li><input type="hidden" name="mcard" value="${esc(c.id)}"><span class="mnum">#${i + 1}</span><input name="mcardname" value="${esc(cardName(c))}" maxlength="${MAX_MODEL_NAME}" placeholder="#${i + 1}" aria-label="Name of model ${i + 1}"><span class="muted mphase">${esc(phases[cardIndex(c, phases)])}</span><button type="button" class="btn" data-cardup aria-label="Move model ${i + 1} up"${i === 0 ? " disabled" : ""}>↑</button><button type="button" class="btn" data-carddown aria-label="Move model ${i + 1} down"${i === cards.length - 1 ? " disabled" : ""}>↓</button></li>`,
+    )
+    .join(
+      "",
+    )}</ol><p class="muted">A name shows on the board instead of the model's number. A different model count adds models at ${esc(FIRST_PHASE)}, or takes off the least advanced, when you save.</p></fieldset>`;
+}
+// Number the Models rows by position, and label their boxes and buttons to
+// match; the first can't go up nor the last down.
+function numberModelRows() {
+  let rows = [...document.querySelectorAll("#modelRows li")];
+  rows.forEach((li, i) => {
+    let n = `model ${i + 1}`;
+    li.querySelector(".mnum").textContent = `#${i + 1}`;
+    let box = li.querySelector('[name="mcardname"]');
+    box.placeholder = `#${i + 1}`;
+    box.setAttribute("aria-label", `Name of ${n}`);
+    let up = li.querySelector("[data-cardup]"),
+      down = li.querySelector("[data-carddown]");
+    up.setAttribute("aria-label", `Move ${n} up`);
+    down.setAttribute("aria-label", `Move ${n} down`);
+    up.disabled = i === 0;
+    down.disabled = i === rows.length - 1;
+  });
+}
+// ↑ or ↓ on a Models row. The neighbour moves, so the pressed button stays
+// put and keeps focus; at the end, focus goes to the other button.
+function moveModelRow(b, dir) {
+  let li = b.closest("li"),
+    other = dir < 0 ? li?.previousElementSibling : li?.nextElementSibling;
+  if (!other) return;
+  if (dir < 0) li.after(other);
+  else li.before(other);
+  numberModelRows();
+  if (b.disabled)
+    li.querySelector(dir < 0 ? "[data-carddown]" : "[data-cardup]").focus();
+}
+
+// Saving the queue item form (`formSave`): the Models list's order and
+// names, then its model count, which adds cards at To do, or takes cards
+// off, the least advanced first. Blank keeps the cards; a new item starts
+// with one card.
+function saveQueueEntry(o, prev, fd) {
+  let order = fd ? fd.getAll("mcard").map(String) : [],
+    names = fd ? fd.getAll("mcardname").map(String) : [];
+  delete o.mcard;
+  delete o.mcardname;
   let phases = boardPhases(),
-    cards = prev ? cardsOf(prev) : [],
-    want =
-      o.models === ""
-        ? prev
-          ? cards.length
-          : 1
-        : Math.min(MAX_MODELS, Math.max(0, Math.floor(Number(o.models)) || 0));
+    cards = prev ? cardsOf(prev) : [];
+  if (order.length) {
+    let byId = new Map(cards.map((c) => [c.id, c])),
+      listed = order
+        .map((cid, i) => {
+          let c = byId.get(cid);
+          if (!c) return null; // gone meanwhile, e.g. in another tab
+          let { name: _, ...rest } = c,
+            n = String(names[i] ?? "")
+              .trim()
+              .slice(0, MAX_MODEL_NAME);
+          return n ? { ...rest, name: n } : rest;
+        })
+        .filter(Boolean),
+      seen = new Set(order);
+    // Models added meanwhile keep their place after the listed ones.
+    cards = [...listed, ...cards.filter((c) => !seen.has(c.id))];
+  }
+  let want =
+    o.models === ""
+      ? prev
+        ? cards.length
+        : 1
+      : Math.min(MAX_MODELS, Math.max(0, Math.floor(Number(o.models)) || 0));
   if (want > cards.length)
     cards = [...cards, ...newCards(want - cards.length, FIRST_PHASE)];
   else if (want < cards.length) {
