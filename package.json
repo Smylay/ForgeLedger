@@ -1,6 +1,6 @@
 {
   "name": "forgeledger",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Development tools only. The app itself is a plain HTML file and needs no install.",
   "scripts": {

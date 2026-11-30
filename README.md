@@ -51,7 +51,7 @@ Your data is kept by your browser, not in ForgeLedger's files, so replacing the 
 
 Keep it in the same folder. Chrome and Edge find your data wherever the files are, but Firefox and Safari may keep a local file's data with its folder, so a copy somewhere else can open empty. If that happens, **Import** the backup from step 1. A hosted copy keeps its data as long as its address stays the same.
 
-Backups from older versions always import into newer ones. A backup made by a newer version won't import into an older one, so update before importing it. Going from 1.x to 2.0, keep the backup from step 1: once 2.0 has opened your data, 1.x can't.
+Backups from older versions always import into newer ones. A backup made by a newer version won't import into an older one, so update before importing it. Keep the backup from step 1 when the changelog says an older version can't open your data afterwards, as when going from 1.x to 2.0, or 2.0 to 2.1.
 
 ## Settings
 
