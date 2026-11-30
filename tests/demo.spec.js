@@ -141,7 +141,11 @@ test.describe("the example file", () => {
       return demoData(new Date(y, m - 1, d));
     });
     expect(data).toEqual(expected);
-    expect(Object.keys(photos)).toEqual(["demo-photo-1", "demo-photo-2"]);
+    expect(Object.keys(photos)).toEqual([
+      "demo-photo-1",
+      "demo-photo-2",
+      "demo-photo-3", // the project's group photo
+    ]);
     for (const p of Object.values(photos))
       expect(p).toMatchObject({ type: "image/jpeg" });
   });

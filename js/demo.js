@@ -138,6 +138,7 @@ function demoData(base = new Date()) {
         budget: "250.00",
         deadline: day(45),
         notes: "Painted for the spring campaign.",
+        photos: ["demo-photo-3"],
       },
       {
         id: "a-gob",
@@ -355,11 +356,12 @@ function demoData(base = new Date()) {
   };
 }
 
-// The two example photos, drawn here so no image files are needed: a
-// simple painted figure on a stand, in the squad's and the captain's
-// colours. Same records as photoFromFile() makes.
+// The example photos, drawn here so no image files are needed: a simple
+// painted figure on a stand, in the squad's and the captain's colours, and
+// a group of the squad. Same records as photoFromFile() makes.
 function demoPhotos() {
-  let draw = (w, h, body, trim) => {
+  // Figures are [x offset, body colour, trim colour]; a group stands smaller.
+  let draw = (w, h, figures) => {
     let c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -371,6 +373,24 @@ function demoPhotos() {
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
     g.scale(s, s);
+    let k = figures.length > 1 ? 0.7 : 1;
+    for (let [dx, body, trim] of figures) {
+      g.save();
+      g.translate(600 + dx, 760);
+      g.scale(k, k);
+      g.translate(-600, -760);
+      figure(g, body, trim);
+      g.restore();
+    }
+    g.fillStyle = "#9ba8b7";
+    g.font = "32px system-ui, sans-serif";
+    g.fillText("Example photo", 40, 860);
+    // toDataURL, not toBlob: toBlob's callback can stall in some headless
+    // browsers, and these images are small.
+    return fromBase64(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
+  };
+  // One figure on its stand, drawn around x = 600 on a 1200 x 900 picture.
+  let figure = (g, body, trim) => {
     g.fillStyle = "#3b3226"; // base
     g.beginPath();
     g.ellipse(600, 760, 230, 60, 0, 0, 7);
@@ -393,25 +413,26 @@ function demoPhotos() {
     g.lineTo(789, 30);
     g.lineTo(818, 120);
     g.fill();
-    g.fillStyle = "#9ba8b7";
-    g.font = "32px system-ui, sans-serif";
-    g.fillText("Example photo", 40, 860);
-    // toDataURL, not toBlob: toBlob's callback can stall in some headless
-    // browsers, and these images are small.
-    return fromBase64(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
   };
-  let photo = (pid, body, trim) => ({
+  let photo = (pid, figures) => ({
     id: pid,
     type: "image/jpeg",
-    full: draw(1200, 900, body, trim),
-    thumb: draw(320, 240, body, trim),
+    full: draw(1200, 900, figures),
+    thumb: draw(320, 240, figures),
     width: 1200,
     height: 900,
     added: Date.now(),
   });
+  let red = ["#8a1c1c", "#c8312e"];
   return [
-    photo("demo-photo-1", "#8a1c1c", "#c8312e"),
-    photo("demo-photo-2", "#1d3557", "#b08d3c"),
+    photo("demo-photo-1", [[0, ...red]]),
+    photo("demo-photo-2", [[0, "#1d3557", "#b08d3c"]]),
+    // The Iron Guard strike force's group photo: three of the squad.
+    photo("demo-photo-3", [
+      [-330, ...red],
+      [0, ...red],
+      [330, ...red],
+    ]),
   ];
 }
 
@@ -439,6 +460,7 @@ async function loadDemo() {
   if (!stored) {
     for (let m of data.miniatures) delete m.photos;
     for (let c of data.queue.flatMap((q) => q.cards)) delete c.photo;
+    for (let p of data.projects) delete p.photos;
   }
   if (!commit(() => (db = withCurrency(fromBackup(data))))) return;
   newRewards = [];

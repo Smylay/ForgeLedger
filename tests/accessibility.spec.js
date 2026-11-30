@@ -241,6 +241,11 @@ for (const run of [
       await page.keyboard.press("Escape");
       await page.click('[data-qview="list"]');
       await expect(page.locator("#queueContent .qitem")).toHaveCount(3);
+      // A unit's form, with its Models list.
+      await page.locator('#queueContent [data-edit="q3"]').click();
+      await expect(page.locator("#modelRows li").first()).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      await page.click("#cancelModal");
       expect(await violations(page)).toEqual([]);
     });
 
@@ -273,6 +278,23 @@ for (const run of [
       await expect(
         page.locator("#projectContent .pmini").first(),
       ).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+      // With a group photo in its gallery.
+      await page
+        .locator('#projectContent button[data-psec="projects"]')
+        .last()
+        .click();
+      await page
+        .locator("#photoFile")
+        .setInputFiles([await imageFile(page, "army.png", 400, 300)]);
+      await expect(page.locator("#photoView img")).toHaveAttribute(
+        "src",
+        /^blob:/,
+      );
+      await page.click("#closePhotos");
+      await expect(
+        page.locator("#projectContent .gallery img").first(),
+      ).toHaveAttribute("src", /^blob:/);
       expect(await violations(page)).toEqual([]);
     });
 

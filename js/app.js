@@ -53,7 +53,8 @@ const BUTTON_ACTIONS = {
       : b.dataset.demo === "clear"
         ? clearDemo()
         : keepDemo(),
-  photos: (b) => openPhotos(b.dataset.photos, Number(b.dataset.at) || 0),
+  photos: (b) =>
+    openPhotos(b.dataset.photos, Number(b.dataset.at) || 0, b.dataset.psec),
   usedin: (b) => showUsedIn(b.dataset.usedin),
   addreward: (b) => addReward(b.dataset.addreward),
   projectwish: (b) => openForm("wishlist", { project: b.dataset.projectwish }),
@@ -67,6 +68,8 @@ const BUTTON_ACTIONS = {
   unit: (b) => toggleUnit(b.dataset.unit, b.dataset.from),
   mphoto: (b) => openCardPhoto(b.dataset.q, b.dataset.mphoto),
   mname: (b) => startRename(b),
+  cardup: (b) => moveModelRow(b, -1),
+  carddown: (b) => moveModelRow(b, 1),
   move: (b) =>
     stepCards(
       b.dataset.move,
@@ -292,12 +295,15 @@ document.querySelector("#queueContent").addEventListener("pointerdown", (e) => {
   handle.addEventListener("pointercancel", end);
 });
 // Drag a model card, or a unit's heading (all its models in that phase),
-// to another phase on the board. A mouse can drag from anywhere on it but
-// the arrow and photo buttons; a finger or pen uses the ⠿ grip, so touching the
-// board elsewhere still scrolls it. Nothing happens until the pointer has
-// moved a little, so a click is still a click. Then a copy follows the
-// pointer, the phase under it is highlighted, and the move is saved on
-// release. ◀ and ▶ do the same without dragging.
+// to another phase on the board; or drag a model onto another of its
+// unit's models in the same phase, to put it before or after that one. A
+// mouse can drag from anywhere on it but the arrow and photo buttons; a
+// finger or pen uses the ⠿ grip, so touching the board elsewhere still
+// scrolls it. Nothing happens until the pointer has moved a little, so a
+// click is still a click. Then a copy follows the pointer, the phase (or
+// the place between models) under it is marked, and the move is saved on
+// release. ◀ and ▶, and the queue item form's ↑ ↓, do the same without
+// dragging.
 document.querySelector("#queueContent").addEventListener("pointerdown", (e) => {
   let el = e.target.closest(".mcard, .unithead");
   if (!el || e.button !== 0 || e.target.closest(".arrow, .mphoto, input"))
@@ -307,7 +313,10 @@ document.querySelector("#queueContent").addEventListener("pointerdown", (e) => {
     y0 = e.clientY,
     rect = el.getBoundingClientRect(),
     ghost = null,
-    over = null;
+    over = null,
+    slot = null, // { card, after }: where in its unit a model would go
+    mark = (s, on) =>
+      s?.card.classList.toggle(s.after ? "dropafter" : "dropbefore", on);
   let move = (ev) => {
     if (ev.pointerId !== e.pointerId) return;
     if (!ghost) {
@@ -323,9 +332,28 @@ document.querySelector("#queueContent").addEventListener("pointerdown", (e) => {
     ev.preventDefault();
     ghost.style.left = rect.left + ev.clientX - x0 + "px";
     ghost.style.top = rect.top + ev.clientY - y0 + "px";
-    let t = document
-      .elementFromPoint(ev.clientX, ev.clientY)
-      ?.closest(".phase");
+    let under = document.elementFromPoint(ev.clientX, ev.clientY),
+      t = under?.closest(".phase"),
+      card = under?.closest(".mcard");
+    // Another model of the same unit, in the same phase: a new place.
+    let s =
+      el.dataset.mcard &&
+      card &&
+      card !== el &&
+      card.dataset.q === el.dataset.q &&
+      t?.dataset.phase === el.dataset.from
+        ? (() => {
+            let r = card.getBoundingClientRect();
+            return { card, after: ev.clientY > r.top + r.height / 2 };
+          })()
+        : null;
+    if (s?.card !== slot?.card || s?.after !== slot?.after) {
+      mark(slot, false);
+      slot = s;
+      mark(slot, true);
+    }
+    // The phase is marked only when it's a different one.
+    if (t?.dataset.phase === el.dataset.from) t = null;
     if (t !== over) {
       over?.classList.remove("drop");
       over = t;
@@ -338,6 +366,7 @@ document.querySelector("#queueContent").addEventListener("pointerdown", (e) => {
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", end);
     over?.classList.remove("drop");
+    mark(slot, false);
     el.classList.remove("dragging");
     if (!ghost) return;
     ghost.remove();
@@ -348,7 +377,15 @@ document.querySelector("#queueContent").addEventListener("pointerdown", (e) => {
     let to = over?.dataset.phase,
       from = el.dataset.from,
       q = db.queue.find((x) => x.id === el.dataset.q);
-    if (ev.type !== "pointerup" || !q || !to || to === from) return;
+    if (ev.type !== "pointerup" || !q) return;
+    if (slot)
+      return placeCard(
+        q.id,
+        el.dataset.mcard,
+        slot.card.dataset.mcard,
+        slot.after,
+      );
+    if (!to || to === from) return;
     let ids = el.dataset.mcard
       ? [el.dataset.mcard]
       : cardsOf(q)

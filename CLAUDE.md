@@ -105,13 +105,14 @@ To add a file, add its `<script>` tag before `app.js` in `forgeledger_v2.html`.
   - An import with a problem is rejected whole.
   - Saved data with a problem is repaired with `repair()`. The original string is copied to a `forgeledger_v2_recovered_<ISO time>` key first, and `#alerts` offers a download.
 - **Replacing data on import.** When the app already has data, the user must confirm, and the current data is downloaded first.
-- **Schema version.** `schemaVersion` is stored with the data. It's currently 6. When stored fields change shape, bump `SCHEMA_VERSION` and add a step to `migrate()`; each step checks the version it starts from. Backups from a newer version are refused.
+- **Schema version.** `schemaVersion` is stored with the data. It's currently 7. When stored fields change shape, bump `SCHEMA_VERSION` and add a step to `migrate()`; each step checks the version it starts from. Backups from a newer version are refused.
   - 0 → 1: the version field was added.
   - 1 → 2: each paint's `stock` level is set from its old `remaining` percentage by `stockFromPercent()`. The old `remaining` field stays in the record but is no longer read.
   - 2 → 3: the paint type "Shade" becomes "Shade/Wash".
   - 3 → 4: queue stages became editable (`queueStages`, `queue.stages`). Nothing is converted. The version stops older copies of the app from loading custom stage names they don't know.
   - 4 → 5: miniatures gained `photos`, and backups carry the images in a top-level `photos`. Nothing is converted. The version stops older copies of the app from putting a backup's images into `localStorage`.
   - 5 → 6: the queue became a board of model cards (`cardsFromStages()`). Each item's stage, count done (`stageDone`), split counts (`split`) and own stage list (`stages`) become `cards`, one per model, in the matching board phase: by name, then old default names (`V5_RENAMED`: Basecoating is Painting, Basing is Detailing), then by position. Not started is To do and Complete is Done. An unchanged default stage list becomes the new default phases; an edited one is kept as the board's phases. A model count is capped at `MAX_MODELS` (500). The old fields stay in the item, unread.
+  - 6 → 7: projects gained group `photos`. Nothing is converted. The version stops older copies of the app, which don't know these photos are in use, from importing a backup's group photos and then tidying them away.
 - **Saving an upgrade.** When `load()` upgrades saved data from an older schema, it sets `upgraded`, and `app.js` saves once at start-up so storage holds the current schema. Repaired data is not saved until the user changes something, so the damaged original is never replaced first.
 - **Missing fields.** Existing records are never rewritten field by field, so every reader must tolerate missing or blank fields.
 - **Untrusted values.** Field values in imported data are not checked. Treat them as untrusted.
@@ -220,7 +221,7 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
 
 **Accessibility and layout.**
 
-- **Automated accessibility checks.** `tests/accessibility.spec.js` runs axe-core against WCAG 2.1 and 2.2, levels A and AA. It covers every section, a project's page, the empty dashboard's example data offer and notice, the add/edit form, the completion prompt, the board with a unit open and a model being renamed, the queue list, the Bought prompt, the reward notice, the board editor, the photo viewer, the keyboard shortcuts list and Settings. It runs at desktop and phone sizes in the dark theme, and at desktop size in the light theme and each colour theme. The colour themes run in Chromium only, since contrast doesn't depend on the browser. New UI must pass it; seed its data so the new elements appear. It opens the app over HTTP (`SITE` in `tests/helpers.js`), because axe reads the stylesheet, and WebKit blocks a page opened from `file://` from reading other local files.
+- **Automated accessibility checks.** `tests/accessibility.spec.js` runs axe-core against WCAG 2.1 and 2.2, levels A and AA. It covers every section, a project's page with a group photo, the empty dashboard's example data offer and notice, the add/edit form, the completion prompt, the board with a unit open and a model being renamed, the queue list and a unit's form with its Models list, the Bought prompt, the reward notice, the board editor, the photo viewer, the keyboard shortcuts list and Settings. It runs at desktop and phone sizes in the dark theme, and at desktop size in the light theme and each colour theme. The colour themes run in Chromium only, since contrast doesn't depend on the browser. New UI must pass it; seed its data so the new elements appear. It opens the app over HTTP (`SITE` in `tests/helpers.js`), because axe reads the stylesheet, and WebKit blocks a page opened from `file://` from reading other local files.
 - **Colours are tokens.** Every colour in `styles.css` is a custom property on `:root` (the dark theme), except white text on strong backgrounds. The light theme sets every token again in `:root[data-theme="light"]`, and the same values again for `:root[data-theme="system"]` inside `@media (prefers-color-scheme: light)`. CSS can't share one block between the two, so `tests/settings.spec.js` checks that the light blocks match each other and set every token the dark one does.
   - **Colour themes** are blocks like `:root[data-theme="forest"]`, after the light ones. The dark ones (Forest, Ocean, Amethyst) set only the backgrounds, lines, `--muted` and the accent, and take the rest from `:root`; Parchment is light, so it sets every token. `tests/settings.spec.js` checks that they set only known tokens, that Parchment sets them all, and that every theme in `THEMES` is offered.
   - A new colour needs a token, with a light value that keeps text at 4.5:1 on the backgrounds it's used on, and a Parchment value too. Text colours have their own tokens where a fill colour would be too light, such as `--gold-text` and `--danger-text`.
@@ -235,7 +236,7 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
   - The page grid uses `minmax(0, 1fr)`, so wide content can't widen the page.
   - `tests/layout.spec.js` checks that every section fits a 375px screen.
 
-**Events.** A single delegated `click` listener on `document` handles nav links (`a[data-sec]`). For a `<button>`, it runs the entry in `BUTTON_ACTIONS` (in `app.js`) for each `data-*` attribute the button has: `edit`, `del`, `sort`, `scale`, `step`, `recovery`, `wish`, `wishall`, `bought`, `unreward`, `demo`, `photos`, `usedin`, `addreward`, `toolwish`, `toolbought`, `addone`, `addall`, `qview`, `unit`, `move`, `mphoto`, `mname`, `projectwish`, `top`, `up` and `down`.
+**Events.** A single delegated `click` listener on `document` handles nav links (`a[data-sec]`). For a `<button>`, it runs the entry in `BUTTON_ACTIONS` (in `app.js`) for each `data-*` attribute the button has: `edit`, `del`, `sort`, `scale`, `step`, `recovery`, `wish`, `wishall`, `bought`, `unreward`, `demo`, `photos`, `usedin`, `addreward`, `toolwish`, `toolbought`, `addone`, `addall`, `qview`, `unit`, `move`, `mphoto`, `mname`, `cardup`, `carddown`, `projectwish`, `top`, `up` and `down`.
 
 - `edit` and `del` work in every section because they act on the current section.
 - To add a new row action, render a button with a new `data-*` attribute and add an entry to `BUTTON_ACTIONS` that calls a named function in the feature's file.
@@ -298,11 +299,11 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
   - Apply runs on the form's `submit`, like the completion prompt. `buying` holds the item's id and row while the dialog is open.
 - **Focus** moves to the Bought button now in the item's place, or the last one, else the quick-add box (`focusBought()`). After the dialog, this happens in its `close` handler, since closing would otherwise return focus to the removed button.
 
-**Photos.** Miniatures can have photos (`photos: true` in `defs.miniatures`), and so can the models on the board (see Model photos below). The code is in `photos.js`.
+**Photos.** Miniatures and projects (group photos) can have photos (`photos: true` in their `defs`, listed in `PHOTO_SECTIONS`), and so can the models on the board (see Model photos below). The code is in `photos.js`.
 
 - **Storage.** The images live in IndexedDB: database `forgeledger_photos`, store `photos`, keyed by `id`.
   - Each record is `{ id, type, full, thumb, width, height, added }`. `full` and `thumb` are ArrayBuffers, not Blobs.
-  - The miniature's `photos` field holds the ids, in order; the first is the cover. Read it with `photoIds()`, which drops anything that isn't a non-empty string.
+  - A miniature's or project's `photos` field holds the ids, in order; the first is the cover. Read it with `photoIds()`, which drops anything that isn't a non-empty string.
 - **Where it works.** `photosWork()` checks once, by writing and reading back a tiny record.
   - It works from `file://` and over HTTP in Chromium, Firefox and WebKit. `tests/photos.spec.js` requires it to, and `tests/hosted.spec.js` checks the served copy.
   - Images are ArrayBuffers because WebKit can't store Blobs in IndexedDB from `file://`. A CI probe showed that.
@@ -315,14 +316,15 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
   - Thumbnail object URLs are cached in `photoUrls`.
   - The viewer's full-size URL is revoked when it changes or the viewer closes.
   - A missing image gets the class `missing`.
-- **In the table.** The cover shows beside the name (`coverHtml()`, in `.withthumb`). The row's Photos button shows the count.
+- **In the table.** The cover shows beside the name (`coverHtml()`, in `.withthumb`, from `nameCellHtml()`). The row's Photos button shows the count (`photosButtonHtml(x, sec)`).
+- **Which collection.** Ids are only unique within a collection, so a project's Photos button carries `data-psec="projects"`, and `openPhotos(id, index, sec)` opens that collection's record; `viewing.sec` remembers it. Removing a photo in a project's viewer leaves model cards alone.
 - **The viewer** is `#photosDialog`, state `viewing`. It has a large view, a thumbnail strip (`data-pick`), Add photos (`#photoFile`, `accept="image/*"`, which offers the camera on phones), Make cover photo and Remove photo.
 - **Model photos.** A model card can have one photo, its `photo` id (read it with `cardPhoto()`). The board shows a photo button on each model (`cardPhotoHtml()`, `data-mphoto` with `data-q`): its thumbnail, or a camera icon. It opens the viewer for that model (`openCardPhoto()`), where `viewing` has `q` and `card` instead of `id`.
   - For a model, the viewer offers Add photo or Replace photo (one file), and Remove photo; there's no strip or cover. `viewed()` looks up what the viewer shows, for either kind.
   - **A model's photo is also one of its miniature's photos,** when its unit links to one. `setCardPhoto()` changes both in one `commitWithUndo`: a new photo goes at the end of the miniature's photos, a replacement takes the old one's place, and removing takes it off both. Removing a photo in the miniature's viewer takes it off any of its models too.
   - A unit with no miniature keeps the photo on its card only.
   - The miniature's viewer names the model a photo is of (`photoModel()`), e.g. "Photo 2 of 3 · Squad #4". `modelName()` gives a model's name: the unit's, numbered when it has more than one model.
-- **Removing never deletes the image straight away,** so Undo can restore it. At start-up, `tidyPhotos()` deletes images that nothing uses (`usedPhotoIds()`: no miniature and no model card) and that were added more than `PHOTO_KEEP_MS` (a day) ago.
+- **Removing never deletes the image straight away,** so Undo can restore it. At start-up, `tidyPhotos()` deletes images that nothing uses (`usedPhotoIds()`: no miniature, project or model card) and that were added more than `PHOTO_KEEP_MS` (a day) ago.
 - **Backups.** Export backup (`backupJson()`) adds a top-level `photos` object: `{ id: { type, full, thumb } }`, with base64 bytes, for the photos the data uses (`usedPhotoIds()`).
   - Import takes `photos` out before `fromBackup()`, so it never reaches `localStorage`, and stores the images first.
   - `photosFromBackup()` skips entries with a type outside `PHOTO_TYPES` or bad base64.
@@ -333,7 +335,7 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
 
 - **The offer.** While the app is empty (`!hasUserData()`), the dashboard's `#startNotice` offers "Load example data" (`data-demo="load"`, `loadDemo()`). It's only offered into an empty app, so it never replaces anything.
 - **`demoData(base)`** builds the data. Dates count from `base`, so markers like "Due in 5 days" show whenever it's loaded. It sets a top-level `demo: true`.
-- **`demoPhotos()`** draws the two example photos on a canvas, as the same records `photoFromFile()` makes, so the repository needs no image files. They're stored before the data is committed; one is also the photo of a painted squad model, which has a name. If they can't be stored, the miniatures and models get no photos.
+- **`demoPhotos()`** draws the two example photos on a canvas, as the same records `photoFromFile()` makes, so the repository needs no image files. They're stored before the data is committed; one is also the photo of a painted squad model, which has a name, and a third is the Iron Guard project's group photo. If they can't be stored, the miniatures and models get no photos.
 - **While `db.demo` is set,** `#startNotice` offers:
   - "Clear it and start fresh" (`clearDemo()`): back to `defaults`, with Undo;
   - "Keep it" (`keepDemo()`): removes the flag.
@@ -381,6 +383,7 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
   - In a narrow column (laptops), a model card wraps its ◀ ▶ onto a second line.
   - **Model names.** A model shows its name (`cardName()`, at most `MAX_MODEL_NAME`, 40, characters), else its number in the unit, `#3` (`cardLabel()`). The label is a button (`.mname`, `data-mname` with `data-q`, `modelLabelHtml()`); `startRename()` swaps it for a box (`.mrename`). Enter or leaving the box saves with Undo (`renameModel()`); Esc puts it back; a blank name brings the number back. `modelName()` gives the full name, "Kael (Squad)" or "Squad #3", for labels, toasts and the photo viewer. A unit's heading with one of its several models in that column shows that model's label too. The board's name style is scoped to `button.mname`: the skill profile has its own `.mname`.
   - ◀ ▶ (`data-move`, `data-from`, `data-dir`, and `data-mcard` for one model, `stepCards()`) move cards with Undo. Moving one model opens its unit in the new phase, so it stays in view and keeps focus.
+  - **Reordering a unit's models.** The order of a unit's `cards` numbers its models and orders them in each column. Dragging a model onto another of its unit's models in the same column puts it before or after that one (`placeCard()`, with Undo), whichever half it's dropped on; that model shows `.dropbefore` or `.dropafter` meanwhile, and the column isn't marked. The non-drag way is the queue item form's Models list (below).
   - **Dragging** (pointer events, in `app.js`): a unit's heading moves all its models in that phase; a card moves one. A mouse drags from anywhere but the arrows, photo buttons and the rename box; a finger or pen uses the ⠿ grip (`touch-action: none`), so the board still scrolls. Nothing starts until the pointer moves 6px, so a click is still a click, and the click that ends a drag is swallowed. A copy (`.ghost`) follows the pointer and the column under it gets `.drop`. WCAG 2.2's dragging rule is met by ◀ ▶.
   - The board scrolls sideways inside itself when its columns don't fit (`grid-auto-columns: minmax(150px, 1fr)`).
   - A column's units and model cards are only as wide as the column (`grid-template-columns: minmax(0, 1fr)` on `.phasebody` and `.mcards`), so a long name is cut short rather than pushing into the next column.
@@ -394,7 +397,7 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
   - `syncMiniature()` counts the miniature's cards in all its queue items (`miniCards()`). Built once every card is past the building phase, Primed once every card is past priming, In progress once any card has finished a phase after priming.
   - While every one of its models is on the board, the board is in charge both ways: the status is exactly that (Unbuilt before any of it, when the board has a building or priming phase), and the painted count is its cards in Done. A Complete miniature stays Complete while every card is Done.
   - While some of its models aren't on the board, it only moves forward: a status is never lowered, the painted count never drops, and Complete is left to the completion prompt.
-- **The queue item form** shows its card count as its model count (`formStart`). Saving (`saveQueueEntry()`, `formSave`) adds cards at To do, or takes cards off, the least advanced first; blank keeps them. Quick add makes a unit with one card at To do (`quickNew`).
+- **The queue item form** shows its card count as its model count (`formStart`), and a Models list (`formOutro`, `modelsFormHtml()`): each model's number, name box and phase, with ↑ ↓ (`data-cardup`, `data-carddown`, `moveModelRow()`, which renumbers the rows with `numberModelRows()`). Saving (`saveQueueEntry()`, `formSave`) applies the list's order and names first (`mcard` and `mcardname`, read with `getAll()`; models added meanwhile keep their place after), then the count: it adds cards at To do, or takes cards off, the least advanced first; blank keeps them. Quick add makes a unit with one card at To do (`quickNew`).
 - **Edit board** (`#editBoard`, `#phasesDialog`, `stages.js`) renames, reorders, adds and deletes phases between To do and Done.
   - Each row keeps the name it started with in `data-orig`, so Save can tell a rename from a delete. Moves shift the neighbouring row, so the pressed button keeps focus. The last phase can't be deleted.
   - `savePhases()` checks names with `setCustomValidity`: not blank, not repeated, not To do or Done.
@@ -403,7 +406,7 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
 
 **Project pages** (`project.js`). Each project has a page, like the dashboard for one project, at `#/projects/<id>` (see Pages and addresses). `render()` calls `renderProject()` while `openProject` is set; it sets the page title itself, so an edit shows at once, and goes back to the list if the project is gone.
 
-- **What it shows:** four metrics (progress, painted of owned, spent of budget, target date); the progress bar, with where the project's models are on the board (`cardsText()`); each of its miniatures (`projectMinis()`) with status, painted count, where its models are, low recipe paints, and Add 1, Add all and Photos; units on the board for the project with no miniature; every photo of its miniatures and of those units' models (`data-photos` with `data-at`, or `data-mphoto`); its wishlist items and rewards (`projectWishes()`), with Bought (rewards once unlocked), expected cost, Add wishlist item (`data-projectwish`, a wishlist form with the project chosen) and Add reward; and its notes.
+- **What it shows:** four metrics (progress, painted of owned, spent of budget, target date); the progress bar, with where the project's models are on the board (`cardsText()`); each of its miniatures (`projectMinis()`) with status, painted count, where its models are, low recipe paints, and Add 1, Add all and Photos; units on the board for the project with no miniature; its group photos first, with Add group photos, then every photo of its miniatures and of those units' models (`data-photos` with `data-psec` and `data-at`, or `data-mphoto`); its wishlist items and rewards (`projectWishes()`), with Bought (rewards once unlocked), expected cost, Add wishlist item (`data-projectwish`, a wishlist form with the project chosen) and Add reward; and its notes.
 - **Units on a project** (`projectUnits()`) are those linked to it, or to one of its miniatures.
 - The header's Add item is hidden; Edit project edits it in place. "← All projects" is a nav link.
 
@@ -426,6 +429,7 @@ Search (`searchText()`) matches each field and computed value as displayed, so f
   - `skills.changed` is not a link: it's the date the skill's level last changed (see Skills). It's optional.
   - `wishlist.rewardFor` points at the project a reward belongs to, and `wishlist.rewardAt` is the percent it unlocks at (see Rewards).
   - `wishlist.project` points at a project the item is for; it shows on the project's page. It's optional, added in 2.0.
+  - `projects.photos` is not a link: it's an array of the project's group photo ids, cover first (see Photos). It's optional, added in schema 7.
   - The top-level `demo` is `true` while example data is loaded (see Example data). It's optional.
   - `paints.restocks` is not a link: it's an optional list of `{ date, price }`, one per pot bought again (see Restocks). Read it with `restocks()`, which drops anything that isn't an object.
   - `wishlist.paint` points at the paint a wishlist item restocks. `addToWishlist()` sets it when a low paint is added from the dashboard, and the dashboard uses it to show "On wishlist".

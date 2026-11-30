@@ -464,7 +464,7 @@ test.describe("queues from 1.x", () => {
     expect(await phases(page, "e")).toEqual(["Painting"]);
     expect((await phases(page, "f")).length).toBe(500);
     const data = await stored(page);
-    expect(data.schemaVersion).toBe(6);
+    expect(data.schemaVersion).toBe(7);
     // The old fields stay, unread.
     expect(data.queue[0]).toMatchObject({ stage: "Basecoating", stageDone: 2 });
     expect(data.queueStages).toBeUndefined();
