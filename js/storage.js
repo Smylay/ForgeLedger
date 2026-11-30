@@ -79,6 +79,9 @@ function migrate(data) {
   // 5 -> 6: the queue is a board of model cards. Each item's stage, count
   // and split become one card per model, in the matching phase.
   if (from < 6) cardsFromStages(data);
+  // 6 -> 7: projects can have group `photos`. Nothing is converted; the
+  // version stops older copies, which don't know they're used, from
+  // importing a backup's group photos and then tidying them away.
   data.schemaVersion = SCHEMA_VERSION;
   return data;
 }

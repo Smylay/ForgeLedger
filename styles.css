@@ -1209,6 +1209,32 @@ button.mname:hover {
   height: 30px;
   border-radius: 5px;
 }
+/* Where a dragged model would go among its unit's models. */
+.mcard.dropbefore {
+  box-shadow: 0 -3px 0 var(--blue);
+}
+.mcard.dropafter {
+  box-shadow: 0 3px 0 var(--blue);
+}
+/* The queue item form's Models list: number, name, phase, ↑ ↓. */
+.modelsform ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 22em;
+  overflow-y: auto;
+}
+.modelsform li {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.modelsform .mphase {
+  font-size: 13px;
+}
 .unithead.dragging,
 .mcard.dragging {
   opacity: 0.4;

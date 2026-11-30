@@ -1,5 +1,5 @@
 ForgeLedger Bugs/Suggestions:
 
-- Project group photos
-- Reorder models within group on kanban queue
+- Project group photos (done in PR #39)
+- Reorder models within group on kanban queue (done in PR #39)
 - Sort it so main only has the files needed to use the software same as the release and leave the testing and extra stuff to dev

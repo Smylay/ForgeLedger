@@ -100,6 +100,11 @@ function projectMinisHtml(p) {
 // Every photo of the project's miniatures, and of models on the board in
 // units of the project with no miniature. Each opens its viewer.
 function projectPhotosHtml(p) {
+  // The project's own group photos come first, then its miniatures'.
+  let group = photoIds(p).map(
+    (pid, k) =>
+      `<button type="button" data-photos="${esc(p.id)}" data-psec="projects" data-at="${k}" aria-label="Group photo ${k + 1} of ${esc(p.name)}"><img class="thumb" data-photo="${esc(pid)}" alt=""></button>`,
+  );
   let thumbs = projectMinis(p).flatMap((m) =>
     photoIds(m).map(
       (pid, k) =>
@@ -113,9 +118,16 @@ function projectPhotosHtml(p) {
           thumbs.push(
             `<button type="button" data-mphoto="${esc(c.id)}" data-q="${esc(q.id)}" aria-label="Photo of ${esc(modelName(q, c))}"><img class="thumb" data-photo="${esc(cardPhoto(c))}" alt=""></button>`,
           );
-  return thumbs.length
-    ? `<div class="gallery">${thumbs.join("")}</div>`
-    : "<div class=\"empty\">No photos yet. Add them with a miniature's Photos button, or a model's on the board.</div>";
+  thumbs.unshift(...group);
+  let add = group.length
+    ? `Group photos (${group.length})`
+    : "Add group photos";
+  return (
+    (thumbs.length
+      ? `<div class="gallery">${thumbs.join("")}</div>`
+      : "<div class=\"empty\">No photos yet. Add group photos of the whole project here, or photos with a miniature's Photos button or a model's on the board.</div>") +
+    `<div class="rowacts ptools"><button data-photos="${esc(p.id)}" data-psec="projects" aria-label="${add}: ${esc(p.name)}">${add}</button></div>`
+  );
 }
 // The project's wishlist items and rewards, with Bought (for rewards, once
 // they're unlocked), what they'd cost, and buttons to add more.

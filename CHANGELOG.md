@@ -2,6 +2,11 @@
 
 What changed in each version of ForgeLedger. Backups from every earlier version still import.
 
+## Unreleased
+
+- **Group photos for projects:** a project's Photos button, in the projects list or on its page, keeps photos of the whole army. They show first on the project's page, the cover shows in the projects list, and backups include them. Data from this version can't be opened by 2.0.
+- **Reorder a unit's models:** drag a model onto another of its unit's models in the same column to put it before or after it. The unit's form lists its models in order, with ↑ and ↓ and a name box for each, so you can reorder and name them without dragging.
+
 ## 2.0.0 – 2026-11-25
 
 The painting queue becomes a board with a card for every model, models get photos and names, and every project gets its own page. Backups from every 1.x version import, and your queue moves across. ForgeLedger 1.x can't open data once 2.0 has opened it, so export a backup before you update.

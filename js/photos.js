@@ -16,6 +16,9 @@ const THUMB_SIZE = 320;
 const PHOTO_KEEP_MS = 864e5;
 // Image types a backup may bring in; anything else is ignored.
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+// The collections whose records can have photos (`photos`, cover first):
+// miniatures, and projects' group photos.
+const PHOTO_SECTIONS = ["miniatures", "projects"];
 
 // Open (once) the photo database. Rejects where IndexedDB is unavailable,
 // e.g. a private window or blocked site data.
@@ -80,11 +83,12 @@ function photosWork() {
 function photoIds(m) {
   return asList(m?.photos).filter((p) => typeof p === "string" && p);
 }
-// Every photo id the data uses: the miniatures' photos and the model
-// cards' (a card's photo stays its own if its unit has no miniature).
+// Every photo id the data uses: the miniatures' and projects' photos, and
+// the model cards' (a card's photo stays its own if its unit has no
+// miniature).
 function usedPhotoIds(data) {
   return new Set([
-    ...data.miniatures.flatMap(photoIds),
+    ...PHOTO_SECTIONS.flatMap((k) => (data[k] || []).flatMap(photoIds)),
     ...data.queue.flatMap((q) => cardsOf(q).map(cardPhoto)).filter(Boolean),
   ]);
 }
@@ -223,9 +227,9 @@ function photosFromBackup(photos) {
 // (`viewing.card`, from the board). It shows the chosen photo large, a
 // strip of thumbnails to pick from, and buttons to add, make cover and
 // remove.
-function openPhotos(mid, index = 0) {
-  if (db.miniatures.some((x) => x.id === mid))
-    openViewer({ id: mid, index, url: "" });
+function openPhotos(rid, index = 0, sec = "miniatures") {
+  if (PHOTO_SECTIONS.includes(sec) && db[sec].some((x) => x.id === rid))
+    openViewer({ sec, id: rid, index, url: "" });
 }
 function openCardPhoto(qid, cid) {
   let q = db.queue.find((x) => x.id === qid);
@@ -239,9 +243,10 @@ function openViewer(v) {
   renderPhotos();
 }
 // What the viewer shows, looked up afresh, since Undo or another tab may
-// have changed the data: the miniature `m`, its `name` and photo `ids`; for
-// a model card, also its unit `q` and card `c`, and `m` is the unit's
-// miniature, if it has one. Null once it's gone.
+// have changed the data: the record `m` (a miniature or project, from
+// `sec`), its `name` and photo `ids`; for a model card, also its unit `q`
+// and card `c`, and `m` is the unit's miniature, if it has one. Null once
+// it's gone.
 function viewed() {
   if (viewing?.card) {
     let q = db.queue.find((x) => x.id === viewing.q),
@@ -256,8 +261,9 @@ function viewed() {
         }
       : null;
   }
-  let m = viewing && db.miniatures.find((x) => x.id === viewing.id);
-  return m ? { m, name: String(m.name ?? ""), ids: photoIds(m) } : null;
+  let sec = PHOTO_SECTIONS.includes(viewing?.sec) ? viewing.sec : "miniatures",
+    m = viewing && db[sec].find((x) => x.id === viewing.id);
+  return m ? { m, sec, name: String(m.name ?? ""), ids: photoIds(m) } : null;
 }
 // Which model a miniature's photo is of, if one of its cards has it.
 function photoModel(m, pid) {
@@ -274,7 +280,7 @@ async function renderPhotos() {
   let { ids, c } = v,
     i = (viewing.index = Math.max(0, Math.min(viewing.index, ids.length - 1))),
     name = esc(v.name),
-    model = c ? "" : photoModel(v.m, ids[i]),
+    model = v.sec === "miniatures" ? photoModel(v.m, ids[i]) : "",
     dlg = document.querySelector("#photosDialog");
   document.querySelector("#photosTitle").textContent =
     `${c ? "Photo" : "Photos"} of "${v.name}"`;
@@ -347,7 +353,7 @@ async function addPhotoFiles(files) {
       recs = [];
     }
   // Look the record up again: another tab may have changed the data.
-  let m = !was.card && db.miniatures.find((x) => x.id === was.id);
+  let m = !was.card && db[was.sec || "miniatures"].find((x) => x.id === was.id);
   if (recs.length && was.card) setCardPhoto(was.q, was.card, recs[0].id);
   else if (recs.length && m) {
     let before = photoIds(m).length;
@@ -418,9 +424,11 @@ function removePhoto() {
     commitWithUndo(
       () => {
         v.m.photos = v.ids.filter((p) => p !== pid);
-        for (let q of db.queue)
-          if (q.miniature === v.m.id)
-            for (let c of cardsOf(q)) if (cardPhoto(c) === pid) delete c.photo;
+        if (v.sec === "miniatures")
+          for (let q of db.queue)
+            if (q.miniature === v.m.id)
+              for (let c of cardsOf(q))
+                if (cardPhoto(c) === pid) delete c.photo;
       },
       () => `Removed a photo from "${v.m.name}"`,
     );
@@ -437,8 +445,8 @@ function coverHtml(x) {
     ? `<img class="thumb" data-photo="${esc(ids[0])}" alt="" width="32" height="32">`
     : "";
 }
-function photosButtonHtml(x) {
+function photosButtonHtml(x, sec = "miniatures") {
   let n = photoIds(x).length,
     label = n ? `Photos (${n})` : "Photos";
-  return `<button data-photos="${esc(x.id)}" aria-label="${label}: ${esc(x.name)}">${label}</button>`;
+  return `<button data-photos="${esc(x.id)}"${sec === "miniatures" ? "" : ` data-psec="${esc(sec)}"`} aria-label="${label}: ${esc(x.name)}">${label}</button>`;
 }
